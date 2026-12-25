@@ -10,9 +10,9 @@ Seluruh komunikasi dilindungi enkripsi **End-to-End (E2EE)** dengan arsitektur 3
 
 | File APK | Arsitektur | Ukuran | Rekomendasi |
 | :--- | :--- | :---: | :--- |
-| **[VPSDeck-universal-release.apk](releases/VPSDeck-universal-release.apk?raw=true)** | 32-bit + 64-bit | **2.6 MB** | Paling aman untuk semua HP Android |
-| **[VPSDeck-armeabi-v7a-release.apk](releases/VPSDeck-armeabi-v7a-release.apk?raw=true)** | **32-bit** (`armeabi-v7a`) | **2.5 MB** | HP Android 32-bit lawas / hemat RAM |
-| **[VPSDeck-arm64-v8a-release.apk](releases/VPSDeck-arm64-v8a-release.apk?raw=true)** | **64-bit** (`arm64-v8a`) | **2.5 MB** | HP Android 64-bit modern |
+| **[VPSDeck-universal-release.apk](releases/VPSDeck-universal-release.apk?raw=true)** | 32-bit + 64-bit | **3.5 MB** | Paling aman untuk semua HP Android |
+| **[VPSDeck-armeabi-v7a-release.apk](releases/VPSDeck-armeabi-v7a-release.apk?raw=true)** | **32-bit** (`armeabi-v7a`) | **3.4 MB** | HP Android 32-bit lawas / hemat RAM |
+| **[VPSDeck-arm64-v8a-release.apk](releases/VPSDeck-arm64-v8a-release.apk?raw=true)** | **64-bit** (`arm64-v8a`) | **3.4 MB** | HP Android 64-bit modern |
 
 ---
 
@@ -26,9 +26,9 @@ Seluruh komunikasi dilindungi enkripsi **End-to-End (E2EE)** dengan arsitektur 3
 | **Host Agent** | Windows `amd64` | **6.0 MB** | ConPTY + Win32 GDI pure-Go (`CGO_ENABLED=0`) |
 | **Host Agent** | macOS `amd64` | **6.2 MB** | launchd LaunchDaemon (`CGO_ENABLED=0`) |
 | **Host Agent** | macOS `arm64` | **5.8 MB** | Apple Silicon (`CGO_ENABLED=0`) |
-| **Android APK** | `armeabi-v7a` (**32-bit**) | **2.5 MB** | Release R8 minify + shrink resources (`minSdk 24`) |
-| **Android APK** | `arm64-v8a` (**64-bit**) | **2.5 MB** | Release R8 minify + shrink resources |
-| **Android APK** | `universal` (32 + 64-bit) | **2.6 MB** | Satu APK untuk seluruh perangkat Android |
+| **Android APK** | `armeabi-v7a` (**32-bit**) | **3.4 MB** | Release R8 minify + shrink resources (`minSdk 24`) |
+| **Android APK** | `arm64-v8a` (**64-bit**) | **3.4 MB** | Release R8 minify + shrink resources |
+| **Android APK** | `universal` (32 + 64-bit) | **3.5 MB** | Satu APK untuk seluruh perangkat Android |
 
 ---
 

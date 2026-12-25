@@ -49,10 +49,8 @@ fun MonitorTab(session: HostSession) {
     val snap by session.telemetryClient.latest.collectAsState()
     val cpuHist by session.telemetryClient.cpuHistory.collectAsState()
     val ramHist by session.telemetryClient.ramHistory.collectAsState()
-
     val modelProducer = remember { CartesianChartModelProducer() }
 
-    // Switch to full 1.5s polling while Monitor tab is open; drop back to slow minibar on exit
     DisposableEffect(session.sessionKey) {
         session.telemetryClient.setMode("full", 1500)
         onDispose {
@@ -79,33 +77,34 @@ fun MonitorTab(session: HostSession) {
             .fillMaxSize()
             .background(VpsColors.Background)
             .verticalScroll(rememberScrollState())
-            .padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         if (data == null) {
-            Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
                 Text("Menunggu telemetri Host...", color = VpsColors.TextSecondary, fontFamily = JetBrainsMonoFamily, fontSize = 12.sp)
             }
             return@Column
         }
 
-        // System Overview Strip
-        MonitorPanel("SYSTEM") {
-            MetricRow("Host", "${data.hostname} (${data.arch})")
-            MetricRow("OS", data.os)
-            MetricRow("Kernel", data.kernel)
-            MetricRow("Uptime", formatUptime(data.uptimeSec))
-            MetricRow("Net I/O", "TX ${formatByteSize(data.netTxBps)}/s  •  RX ${formatByteSize(data.netRxBps)}/s")
-            MetricRow("Total Net", "TX ${formatByteSize(data.netTxTotal)}  •  RX ${formatByteSize(data.netRxTotal)}")
+        // 2x2 KPI summary grid (ServerBox style)
+        val primaryDiskFree = data.disks.firstOrNull()?.freeBytes ?: 0L
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            KpiTile("CPU", String.format("%.1f%%", data.cpuUsedPct), "${data.cpuCores}C/${data.cpuThreads}T", VpsColors.Emerald, Modifier.weight(1f))
+            KpiTile("RAM FREE", formatByteSize(data.memAvailableBytes), String.format("%.0f%% used", data.memUsedPct), VpsColors.Cyan, Modifier.weight(1f))
+        }
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            KpiTile("DISK FREE", formatByteSize(primaryDiskFree), data.disks.firstOrNull()?.mount ?: "/", VpsColors.Emerald, Modifier.weight(1f))
+            KpiTile("NET RX/TX", "${formatByteSize(data.netRxBps)}/s", "TX ${formatByteSize(data.netTxBps)}/s", VpsColors.Amber, Modifier.weight(1f))
         }
 
-        // Live Vico Chart (CPU Emerald + RAM Cyan)
-        MonitorPanel("CPU & RAM HISTORY (LIVE)") {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Live Vico Chart
+        MonitorPanel("LIVE UTILIZATION") {
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text("CPU ${String.format("%.1f%%", data.cpuUsedPct)}", fontFamily = JetBrainsMonoFamily, fontSize = 11.sp, color = VpsColors.Emerald)
                 Text("RAM ${String.format("%.1f%%", data.memUsedPct)}", fontFamily = JetBrainsMonoFamily, fontSize = 11.sp, color = VpsColors.Cyan)
             }
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(8.dp))
             if (cpuHist.isNotEmpty()) {
                 val cpuLine = LineCartesianLayer.rememberLine(
                     fill = remember { LineCartesianLayer.LineFill.single(fill(VpsColors.Emerald)) }
@@ -126,36 +125,28 @@ fun MonitorTab(session: HostSession) {
             }
         }
 
-        // CPU Detail Panel
-        MonitorPanel("CPU") {
-            Text(data.cpuModel.ifBlank { "CPU" }, fontSize = 12.sp, color = VpsColors.TextPrimary, fontWeight = FontWeight.Medium)
-            Spacer(Modifier.height(4.dp))
-            UsageBar(data.cpuUsedPct.toFloat() / 100f, VpsColors.Emerald)
-            Spacer(Modifier.height(4.dp))
-            MetricRow("Core / Thread", "${data.cpuCores}C / ${data.cpuThreads}T")
-            MetricRow("Terpakai / Tersisa", "${String.format("%.1f%%", data.cpuUsedPct)}  /  ${String.format("%.1f%%", data.cpuFreePct)}")
+        MonitorPanel("SYSTEM") {
+            MetricRow("Host", "${data.hostname} (${data.arch})")
+            MetricRow("OS", data.os)
+            MetricRow("Kernel", data.kernel)
+            MetricRow("Uptime", formatUptime(data.uptimeSec))
             MetricRow("Load Avg", String.format("%.2f / %.2f / %.2f", data.load1, data.load5, data.load15))
-            if (data.cpuTempC > 0.0) {
-                MetricRow("Suhu", String.format("%.1f °C", data.cpuTempC))
-            }
+            if (data.cpuTempC > 0.0) MetricRow("CPU Temp", String.format("%.1f °C", data.cpuTempC), VpsColors.Amber)
         }
 
-        // RAM & Swap Panel
         MonitorPanel("MEMORY & SWAP") {
             UsageBar(data.memUsedPct.toFloat() / 100f, VpsColors.Cyan)
-            Spacer(Modifier.height(4.dp))
-            MetricRow("Terpakai / Total", "${formatByteSize(data.memUsedBytes)} / ${formatByteSize(data.memTotalBytes)}")
-            MetricRow("Tersisa (Available)", formatByteSize(data.memAvailableBytes), VpsColors.Emerald)
+            Spacer(Modifier.height(6.dp))
+            MetricRow("Used / Total", "${formatByteSize(data.memUsedBytes)} / ${formatByteSize(data.memTotalBytes)}")
+            MetricRow("Available", formatByteSize(data.memAvailableBytes), VpsColors.Emerald)
             if (data.swapTotalBytes > 0L) {
-                Spacer(Modifier.height(6.dp))
-                val swapPct = data.swapUsedBytes.toFloat() / data.swapTotalBytes.toFloat()
-                UsageBar(swapPct, VpsColors.Amber)
-                Spacer(Modifier.height(3.dp))
-                MetricRow("Swap", "${formatByteSize(data.swapUsedBytes)} / ${formatByteSize(data.swapTotalBytes)} (Free ${formatByteSize(data.swapFreeBytes)})")
+                Spacer(Modifier.height(8.dp))
+                UsageBar(data.swapUsedBytes.toFloat() / data.swapTotalBytes.toFloat(), VpsColors.Amber)
+                Spacer(Modifier.height(4.dp))
+                MetricRow("Swap", "${formatByteSize(data.swapUsedBytes)} / ${formatByteSize(data.swapTotalBytes)}")
             }
         }
 
-        // GPU Auto-Detect Panel
         MonitorPanel("GPU") {
             if (!data.hasGpu || data.gpus.isEmpty()) {
                 Text("No Dedicated GPU (polling disabled)", fontFamily = JetBrainsMonoFamily, fontSize = 11.sp, color = VpsColors.TextMuted)
@@ -163,42 +154,49 @@ fun MonitorTab(session: HostSession) {
                 data.gpus.forEachIndexed { idx, g ->
                     if (idx > 0) Spacer(Modifier.height(8.dp))
                     Text("${g.name} (${g.vendor})", fontSize = 12.sp, color = VpsColors.TextPrimary, fontWeight = FontWeight.Medium)
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(5.dp))
                     UsageBar(g.utilPct.toFloat() / 100f, VpsColors.Emerald)
-                    Spacer(Modifier.height(3.dp))
-                    MetricRow("GPU Usage", String.format("%.1f%%", g.utilPct))
-                    if (g.vramTotalMb > 0L) {
-                        MetricRow("VRAM", "${g.vramUsedMb} / ${g.vramTotalMb} MB")
-                    }
-                    if (g.tempC > 0.0) {
-                        MetricRow("Suhu", String.format("%.1f °C", g.tempC))
-                    }
+                    Spacer(Modifier.height(4.dp))
+                    MetricRow("Utilization", String.format("%.1f%%", g.utilPct), VpsColors.Emerald)
+                    if (g.vramTotalMb > 0L) MetricRow("VRAM", "${g.vramUsedMb} / ${g.vramTotalMb} MB")
+                    if (g.tempC > 0.0) MetricRow("Temp", String.format("%.1f °C", g.tempC), VpsColors.Amber)
                 }
             }
         }
 
-        // Disk Partitions Panel
         if (data.disks.isNotEmpty()) {
-            MonitorPanel("STORAGE / DISK") {
+            MonitorPanel("STORAGE") {
                 data.disks.forEachIndexed { idx, d ->
-                    if (idx > 0) Spacer(Modifier.height(8.dp))
+                    if (idx > 0) Spacer(Modifier.height(10.dp))
                     Row(modifier = Modifier.fillMaxWidth()) {
                         Text(d.mount, fontFamily = JetBrainsMonoFamily, fontSize = 11.sp, color = VpsColors.TextPrimary, modifier = Modifier.weight(1f))
-                        Text("${String.format("%.0f%%", d.usedPct)} • Free ${formatByteSize(d.freeBytes)}", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = VpsColors.Emerald)
+                        Text("${String.format("%.0f%%", d.usedPct)} • ${formatByteSize(d.freeBytes)} free", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = VpsColors.Emerald)
                     }
-                    Spacer(Modifier.height(3.dp))
+                    Spacer(Modifier.height(4.dp))
                     val barColor = if (d.usedPct > 85) VpsColors.Rose else if (d.usedPct > 70) VpsColors.Amber else VpsColors.Cyan
                     UsageBar(d.usedPct.toFloat() / 100f, barColor)
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        "${formatByteSize(d.usedBytes)} / ${formatByteSize(d.totalBytes)}  •  ${d.fsType}",
-                        fontFamily = JetBrainsMonoFamily,
-                        fontSize = 9.sp,
-                        color = VpsColors.TextMuted
-                    )
+                    Spacer(Modifier.height(3.dp))
+                    Text("${formatByteSize(d.usedBytes)} / ${formatByteSize(d.totalBytes)} • ${d.fsType}", fontFamily = JetBrainsMonoFamily, fontSize = 9.5.sp, color = VpsColors.TextMuted)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun KpiTile(label: String, value: String, sub: String, accent: Color, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(VpsColors.Surface)
+            .border(1.dp, VpsColors.Border, RoundedCornerShape(12.dp))
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+    ) {
+        Text(label, fontFamily = JetBrainsMonoFamily, fontSize = 9.5.sp, color = VpsColors.TextMuted, fontWeight = FontWeight.Medium)
+        Spacer(Modifier.height(4.dp))
+        Text(value, fontFamily = JetBrainsMonoFamily, fontSize = 15.sp, color = accent, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(2.dp))
+        Text(sub, fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = VpsColors.TextSecondary)
     }
 }
 
@@ -207,13 +205,13 @@ private fun MonitorPanel(title: String, content: @Composable () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(VpsColors.Surface)
-            .border(1.dp, VpsColors.Border, RoundedCornerShape(6.dp))
-            .padding(10.dp)
+            .border(1.dp, VpsColors.Border, RoundedCornerShape(12.dp))
+            .padding(12.dp)
     ) {
-        Text(title, fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = VpsColors.TextSecondary)
-        Spacer(Modifier.height(6.dp))
+        Text(title, fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = VpsColors.TextMuted)
+        Spacer(Modifier.height(8.dp))
         content()
     }
 }
@@ -221,11 +219,11 @@ private fun MonitorPanel(title: String, content: @Composable () -> Unit) {
 @Composable
 private fun MetricRow(label: String, value: String, valueColor: Color = VpsColors.TextPrimary) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(label, fontSize = 11.sp, color = VpsColors.TextSecondary)
-        Text(value, fontFamily = JetBrainsMonoFamily, fontSize = 11.sp, color = valueColor)
+        Text(label, fontSize = 11.5.sp, color = VpsColors.TextSecondary)
+        Text(value, fontFamily = JetBrainsMonoFamily, fontSize = 11.5.sp, color = valueColor)
     }
 }
 
@@ -235,7 +233,7 @@ private fun UsageBar(fraction: Float, color: Color) {
         progress = { fraction.coerceIn(0f, 1f) },
         color = color,
         trackColor = VpsColors.SurfaceElevated,
-        modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp))
+        modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp))
     )
 }
 
