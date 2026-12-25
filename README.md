@@ -6,6 +6,16 @@ Seluruh komunikasi dilindungi enkripsi **End-to-End (E2EE)** dengan arsitektur 3
 
 ---
 
+## Download Android APK (Langsung dari Repo)
+
+| File APK | Arsitektur | Ukuran | Rekomendasi |
+| :--- | :--- | :---: | :--- |
+| **[VPSDeck-universal-release.apk](releases/VPSDeck-universal-release.apk?raw=true)** | 32-bit + 64-bit | **2.6 MB** | Paling aman untuk semua HP Android |
+| **[VPSDeck-armeabi-v7a-release.apk](releases/VPSDeck-armeabi-v7a-release.apk?raw=true)** | **32-bit** (`armeabi-v7a`) | **2.5 MB** | HP Android 32-bit lawas / hemat RAM |
+| **[VPSDeck-arm64-v8a-release.apk](releases/VPSDeck-arm64-v8a-release.apk?raw=true)** | **64-bit** (`arm64-v8a`) | **2.5 MB** | HP Android 64-bit modern |
+
+---
+
 ## Ringkasan Ukuran Build (Terverifikasi)
 
 | Komponen | Target / Arsitektur | Ukuran | Keterangan |
