@@ -1,0 +1,10 @@
+relay-server/relay-server
+host-agent/dist/
+android-app/.gradle/
+android-app/build/
+android-app/app/build/
+android-app/local.properties
+*.jks
+*.keystore
+agent.json
+.DS_Store

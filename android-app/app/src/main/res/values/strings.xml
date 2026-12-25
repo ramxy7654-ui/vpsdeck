@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VPSDeck</string>
+    <string name="notif_channel_name">Active Remote Sessions</string>
+    <string name="notif_channel_desc">Keeps E2EE remote sessions and transfers alive in background</string>
+</resources>
